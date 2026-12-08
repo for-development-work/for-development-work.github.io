@@ -12,29 +12,34 @@
 <nav class="nav"><a href="../">← Back to site</a><span class="meta">Project-01 · auto-refreshing screenshot</span></nav>
 <h1>Live Game Screenshot</h1>
 <p class="meta" id="status" aria-live="polite">Waiting for the first uploaded frame…</p>
-<img id="frame" src="./content/current.jpg" alt="Most recently uploaded screenshot of the running Godot game">
-<p class="meta">This page checks for an updated image every 2 seconds. Updates appear after the repository file and GitHub Pages deployment are available.</p>
+<img id="frame" alt="Most recently uploaded screenshot of the running Godot game">
+<p class="meta">The page checks for changes every 2 seconds. New frames appear after the image is pushed and GitHub Pages serves the update; publishing and deployment are not frame-rate streaming.</p>
 </main>
 <script>
 (() => {
   const img = document.getElementById('frame');
   const status = document.getElementById('status');
-  let lastVersion = '';
+  let lastDigest = '';
+  let currentObjectUrl = '';
   async function refresh() {
-    const url = './content/current.jpg?v=' + Date.now();
-    const probe = new Image();
-    probe.onload = () => {
-      const version = probe.naturalWidth + 'x' + probe.naturalHeight + ':' + probe.src;
-      if (version !== lastVersion) {
-        img.src = url;
-        lastVersion = version;
+    const url = './content/current.jpg?check=' + Date.now();
+    try {
+      const response = await fetch(url, {cache: 'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const blob = await response.blob();
+      const digestBytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      const digest = Array.from(new Uint8Array(digestBytes), b => b.toString(16).padStart(2, '0')).join('');
+      if (digest !== lastDigest) {
+        const nextObjectUrl = URL.createObjectURL(blob);
+        img.src = nextObjectUrl;
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = nextObjectUrl;
+        lastDigest = digest;
       }
-      status.textContent = 'Latest frame checked: ' + new Date().toLocaleTimeString();
-    };
-    probe.onerror = () => {
-      status.textContent = 'Waiting for live/content/current.jpg… Last checked: ' + new Date().toLocaleTimeString();
-    };
-    probe.src = url;
+      status.textContent = 'Last checked: ' + new Date().toLocaleTimeString() + (lastDigest ? ' · image loaded' : '');
+    } catch (error) {
+      status.textContent = 'Waiting for live/content/current.jpg · ' + new Date().toLocaleTimeString();
+    }
   }
   refresh();
   window.setInterval(refresh, 2000);
