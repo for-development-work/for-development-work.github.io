@@ -9,11 +9,11 @@
 </style>
 </head>
 <body><main class="wrap">
-<nav class="nav"><a href="../">← Back to site</a><span class="meta">Project-01 · auto-refreshing screenshot</span></nav>
+<nav class="nav"><a href="../">← Back to site</a><span class="meta">Project-01 · auto-updating screenshot</span></nav>
 <h1>Live Game Screenshot</h1>
 <p class="meta" id="status" aria-live="polite">Waiting for the first uploaded frame…</p>
 <img id="frame" alt="Most recently uploaded screenshot of the running Godot game">
-<p class="meta">The page checks for changes every 2 seconds. New frames appear after the image is pushed and GitHub Pages serves the update; publishing and deployment are not frame-rate streaming.</p>
+<p class="meta">The page checks for a new image every second and updates the display as soon as the new image is available from GitHub Pages. The page itself does not need to be reloaded. GitHub Pages deployment and CDN propagation can delay when a pushed image becomes available.</p>
 </main>
 <script>
 (() => {
@@ -21,28 +21,41 @@
   const status = document.getElementById('status');
   let lastDigest = '';
   let currentObjectUrl = '';
+  let stopped = false;
+
   async function refresh() {
-    const url = './content/current.jpg?check=' + Date.now();
     try {
+      const url = './content/current.jpg?refresh=' + Date.now();
       const response = await fetch(url, {cache: 'no-store'});
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const blob = await response.blob();
       const digestBytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
       const digest = Array.from(new Uint8Array(digestBytes), b => b.toString(16).padStart(2, '0')).join('');
+
       if (digest !== lastDigest) {
         const nextObjectUrl = URL.createObjectURL(blob);
+        const previousObjectUrl = currentObjectUrl;
         img.src = nextObjectUrl;
-        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
         currentObjectUrl = nextObjectUrl;
         lastDigest = digest;
+        if (previousObjectUrl) URL.revokeObjectURL(previousObjectUrl);
+        status.textContent = 'Image updated: ' + new Date().toLocaleTimeString();
+      } else if (!lastDigest) {
+        status.textContent = 'Waiting for the first uploaded frame…';
+      } else {
+        status.textContent = 'Live · last image change: ' + status.textContent.replace(/^Image updated: /, '');
       }
-      status.textContent = 'Last checked: ' + new Date().toLocaleTimeString() + (lastDigest ? ' · image loaded' : '');
     } catch (error) {
       status.textContent = 'Waiting for live/content/current.jpg · ' + new Date().toLocaleTimeString();
+    } finally {
+      if (!stopped) window.setTimeout(refresh, 1000);
     }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !stopped) refresh();
+  });
   refresh();
-  window.setInterval(refresh, 2000);
 })();
 </script>
 </body></html>
