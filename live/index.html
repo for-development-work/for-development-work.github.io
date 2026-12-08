@@ -21,9 +21,13 @@
   const status = document.getElementById('status');
   let lastDigest = '';
   let currentObjectUrl = '';
+  let lastChangedAt = '';
+  let inFlight = false;
   let stopped = false;
 
   async function refresh() {
+    if (inFlight) return;
+    inFlight = true;
     try {
       const url = './content/current.jpg?refresh=' + Date.now();
       const response = await fetch(url, {cache: 'no-store'});
@@ -38,16 +42,16 @@
         img.src = nextObjectUrl;
         currentObjectUrl = nextObjectUrl;
         lastDigest = digest;
+        lastChangedAt = new Date().toLocaleTimeString();
         if (previousObjectUrl) URL.revokeObjectURL(previousObjectUrl);
-        status.textContent = 'Image updated: ' + new Date().toLocaleTimeString();
-      } else if (!lastDigest) {
-        status.textContent = 'Waiting for the first uploaded frame…';
-      } else {
-        status.textContent = 'Live · last image change: ' + status.textContent.replace(/^Image updated: /, '');
       }
+      status.textContent = lastDigest
+        ? 'Live · last image change: ' + lastChangedAt
+        : 'Waiting for the first uploaded frame…';
     } catch (error) {
       status.textContent = 'Waiting for live/content/current.jpg · ' + new Date().toLocaleTimeString();
     } finally {
+      inFlight = false;
       if (!stopped) window.setTimeout(refresh, 1000);
     }
   }
