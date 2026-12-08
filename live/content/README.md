@@ -26,8 +26,8 @@ To change the interval:
 bash workspace/godot-example/tools/publish-live-screenshot.sh --interval 20
 ```
 
-The publisher replaces image files in this directory with the stable `current.jpg` path and commits/pushes only when the image bytes change. It leaves this README in place. The webpage checks every 2 seconds and only swaps the displayed image when its SHA-256 changes.
+The publisher replaces image files in this directory with the stable `current.jpg` path and commits/pushes only when the image bytes change. It leaves this README in place. The webpage checks for changes every second, compares SHA-256 hashes, and swaps the displayed image immediately after the changed file is available from GitHub Pages. The browser page does not need to be reloaded.
 
 ## Latency and limits
 
-This is periodic screenshot publishing, not real-time video. Each update creates a Git commit and triggers a GitHub Pages deployment; the visible delay is therefore dominated by GitHub push/deployment/CDN propagation and can be substantially longer than the capture interval. Do not set a very short interval: frequent image commits create repository history and deployment churn. For actual low-latency video, use a streaming transport rather than GitHub Pages.
+This is periodic screenshot publication, not real-time video. Each update creates a Git commit and triggers a GitHub Pages deployment; deployment and CDN propagation may delay when the new file becomes available, even though the browser checks every second. Do not set a very short publishing interval: frequent image commits create repository history and deployment churn. For actual low-latency video, use a streaming transport rather than GitHub Pages.
