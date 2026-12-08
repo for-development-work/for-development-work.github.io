@@ -1,8 +1,33 @@
-# Live screenshot content
+# Live game screenshot
 
-The live screenshot page at ../index.html displays:
+The live viewer is [available here](https://for-development-work.github.io/live/).
 
-- `current.jpg` — stable image path replaced by the uploader.
-- The page checks the image every 2 seconds and adds a cache-busting query so browsers fetch the newest deployed image.
+## Publish from the machine running Godot
 
-Binary publishing is intentionally not implemented by a direct Git/API base64 upload. Project-01's working guide requires binary payloads, including screenshots, to be transferred through a GitHub Actions artifact handoff. A supported publishing workflow is still required to move the captured artifact into this Pages repository.
+Requirements: Git, FFmpeg with the X11 screen-grab input, GitHub CLI (gh), and an X11 display containing the running game.
+
+1. Authenticate once on that machine with `gh auth login`. The publisher uses the existing GitHub CLI session; it does not need a token in a script, command argument, or repository file.
+2. Make sure `DISPLAY` points to the same X11 display as the game. The default capture is 512×512 from the top-left corner. Set `CAPTURE_SIZE` and `CAPTURE_OFFSET` if the game window uses a different location or size.
+3. Run the script from your Project-01 checkout:
+
+```bash
+bash workspace/godot-example/tools/publish-live-screenshot.sh
+```
+
+By default it captures and publishes one frame every 10 seconds. Stop with Ctrl+C. To publish one frame only:
+
+```bash
+bash workspace/godot-example/tools/publish-live-screenshot.sh --once
+```
+
+To change the interval:
+
+```bash
+bash workspace/godot-example/tools/publish-live-screenshot.sh --interval 20
+```
+
+The publisher replaces image files in this directory with the stable `current.jpg` path and commits/pushes only when the image bytes change. It leaves this README in place. The webpage checks every 2 seconds and only swaps the displayed image when its SHA-256 changes.
+
+## Latency and limits
+
+This is periodic screenshot publishing, not real-time video. Each update creates a Git commit and triggers a GitHub Pages deployment; the visible delay is therefore dominated by GitHub push/deployment/CDN propagation and can be substantially longer than the capture interval. Do not set a very short interval: frequent image commits create repository history and deployment churn. For actual low-latency video, use a streaming transport rather than GitHub Pages.
